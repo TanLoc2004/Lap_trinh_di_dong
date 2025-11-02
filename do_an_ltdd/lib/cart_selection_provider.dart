@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
+import '../models/cart.dart';
 
 class CartSelectionProvider extends ChangeNotifier {
-  final Set<String> _selectedItems = {};
-  double _total = 0;
+  final Map<String, CartItem> _selectedItems = {};
 
-  Set<String> get selectedItems => _selectedItems;
-  double get total => _total;
+  Map<String, CartItem> get selectedItems => _selectedItems;
 
-  void toggleSelection(String id, double price, int quantity) {
-    if (_selectedItems.contains(id)) {
-      _selectedItems.remove(id);
-      _total -= price * quantity;
+  double get total => _selectedItems.values
+      .fold(0, (sum, item) => sum + item.price * item.quantity);
+
+  void toggleSelection(CartItem item) {
+    if (_selectedItems.containsKey(item.id)) {
+      _selectedItems.remove(item.id);
     } else {
-      _selectedItems.add(id);
-      _total += price * quantity;
+      _selectedItems[item.id] = item;
     }
     notifyListeners();
+  }
+
+  void updateQuantity(String id, int quantity) {
+    if (_selectedItems.containsKey(id)) {
+      _selectedItems[id]!.quantity = quantity;
+      notifyListeners();
+    }
   }
 
   void removeItem(String id) {
@@ -23,16 +30,17 @@ class CartSelectionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateTotal(double newTotal) {
-    _total = newTotal;
-    notifyListeners();
-  }
-
   void clearSelection() {
     _selectedItems.clear();
-    _total = 0;
     notifyListeners();
   }
 
-  bool isSelected(String id) => _selectedItems.contains(id);
+  void removePaidItems(List<CartItem> paidItems) {
+    for (var item in paidItems) {
+      _selectedItems.remove(item.id);
+    }
+    notifyListeners();
+  }
+
+  bool isSelected(String id) => _selectedItems.containsKey(id);
 }

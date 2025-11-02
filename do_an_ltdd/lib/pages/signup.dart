@@ -12,37 +12,46 @@ class SignUpPage extends StatefulWidget {
 class _SignUpPageState extends State<SignUpPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController(); // ✅ Xác nhận mật khẩu
   bool _loading = false;
 
   final AuthService _authService = AuthService();
 
-Future<void> _signUp() async {
-  try {
-    setState(() => _loading = true);
+  Future<void> _signUp() async {
+    try {
+      setState(() => _loading = true);
 
-    final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+      final email = _emailController.text.trim();
+      final password = _passwordController.text.trim();
+      final confirmPassword = _confirmPasswordController.text.trim();
 
-    if (email.isEmpty || password.isEmpty) {
+      if (email.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text("⚠️ Nhập đầy đủ thông tin")));
+        return;
+      }
+
+      if (password != confirmPassword) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("⚠️ Mật khẩu và xác nhận mật khẩu không khớp")),
+        );
+        return;
+      }
+
+      await _authService.signUp(email, password);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("📩 Kiểm tra Email để xác minh tài khoản")),
+      );
+
+      Navigator.pop(context);
+    } on FirebaseAuthException catch (e) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("⚠️ Nhập đầy đủ thông tin")));
-      return;
+          .showSnackBar(SnackBar(content: Text(e.message ?? "Lỗi")));
+    } finally {
+      setState(() => _loading = false);
     }
-
-    await _authService.signUp(email, password);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("📩 Kiểm tra Email để xác minh tài khoản")),
-    );
-
-    Navigator.pop(context);
-  } on FirebaseAuthException catch (e) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(e.message ?? "Lỗi")));
-  } finally {
-    setState(() => _loading = false);
   }
-}
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +76,15 @@ Future<void> _signUp() async {
               obscureText: true,
               decoration: const InputDecoration(
                 labelText: "Mật khẩu",
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _confirmPasswordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: "Xác nhận mật khẩu",
                 border: OutlineInputBorder(),
               ),
             ),

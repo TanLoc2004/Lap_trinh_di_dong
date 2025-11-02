@@ -84,7 +84,7 @@ class _AdminPageState extends State<AdminPage> {
               };
 
               if (isEditing) {
-                await product!.reference.update(productData);
+                await product.reference.update(productData);
               } else {
                 productData['createdAt'] = DateTime.now().millisecondsSinceEpoch;
                 await FirebaseFirestore.instance.collection('products').add(productData);

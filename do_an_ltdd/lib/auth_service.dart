@@ -28,7 +28,7 @@ class AuthService {
     }
   }
 
-  /// Đăng ký tạo tài khoản + OTP Firestore
+  /// Đăng ký tạo tài khoản 
   Future<void> signUp(String email, String password) async {
     try {
       final credential = await _auth.createUserWithEmailAndPassword(
@@ -96,7 +96,7 @@ class AuthService {
     }
   }
 
-  /// Đăng xuất
+  // Đăng xuất
   Future<void> signOut() async {
     await _auth.signOut();
     await GoogleSignIn().signOut();

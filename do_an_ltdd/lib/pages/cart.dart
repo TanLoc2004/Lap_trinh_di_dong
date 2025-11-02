@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../cart_selection_provider.dart';
+import '../models/cart.dart';
+import '../models/phone.dart';
+import 'check_out.dart'; 
 
 class CartPage extends StatefulWidget {
   const CartPage({super.key});
@@ -44,31 +47,22 @@ class _CartPageState extends State<CartPage> {
           final cartProvider =
               Provider.of<CartSelectionProvider>(context, listen: true);
 
-          // ✅ Tính tổng dựa trên các mục đã chọn
-          double total = 0;
-          for (var item in cartItems) {
-            final data = item.data() as Map<String, dynamic>;
-            if (cartProvider.selectedItems.contains(item.id)) {
-              total += (data['price'] ?? 0) * (data['quantity'] ?? 1);
-            }
-          }
-          cartProvider.updateTotal(total);
-
           return Column(
             children: [
-              // ✅ Danh sách sản phẩm
+              // Danh sách sản phẩm
               Expanded(
                 child: ListView.builder(
                   itemCount: cartItems.length,
                   itemBuilder: (context, index) {
                     final item = cartItems[index];
                     final data = item.data() as Map<String, dynamic>;
-                    final isSelected =
-                        cartProvider.selectedItems.contains(item.id);
+                    final productId = data['productId']; // ✅ ID sản phẩm thật trong products
+                    final isSelected = cartProvider.isSelected(productId);
+
 
                     return Card(
-                      margin:
-                          const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      margin: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
                       child: ListTile(
                         leading: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -76,12 +70,16 @@ class _CartPageState extends State<CartPage> {
                             Checkbox(
                               value: isSelected,
                               onChanged: (value) {
-                                cartProvider.toggleSelection(
-                                  item.id,
-                                  (data['price'] ?? 0).toDouble(),
-                                  (data['quantity'] ?? 1),
+                                Phone phone = Phone.fromMap(data, productId);
+
+                                final cartItem = CartItem(
+                                  phone: phone,
+                                  quantity: data['quantity'] ?? 1,
                                 );
+
+                                cartProvider.toggleSelection(cartItem);
                               },
+
                             ),
                             data['imageUrl'] != null
                                 ? (data['imageUrl'].toString().startsWith('http')
@@ -113,9 +111,12 @@ class _CartPageState extends State<CartPage> {
                                 if (current > 1) {
                                   await item.reference
                                       .update({'quantity': current - 1});
+                                  if (isSelected) {
+                                    cartProvider.updateQuantity(productId, current - 1);
+                                  }
                                 } else {
                                   await item.reference.delete();
-                                  cartProvider.removeItem(item.id);
+                                  cartProvider.removeItem(productId);
                                 }
                               },
                             ),
@@ -126,6 +127,9 @@ class _CartPageState extends State<CartPage> {
                                 int current = data['quantity'] ?? 1;
                                 await item.reference
                                     .update({'quantity': current + 1});
+                                if (isSelected) {
+                                  cartProvider.updateQuantity(productId, current + 1);
+                                }
                               },
                             ),
                             IconButton(
@@ -133,7 +137,7 @@ class _CartPageState extends State<CartPage> {
                                   color: Colors.red),
                               onPressed: () async {
                                 await item.reference.delete();
-                                cartProvider.removeItem(item.id);
+                                cartProvider.removeItem(productId);
                               },
                             ),
                           ],
@@ -144,7 +148,7 @@ class _CartPageState extends State<CartPage> {
                 ),
               ),
 
-              // ✅ Thanh tổng tiền + nút thanh toán
+              // Tổng tiền
               Container(
                 padding: const EdgeInsets.all(16),
                 color: Colors.grey.shade200,
@@ -155,25 +159,27 @@ class _CartPageState extends State<CartPage> {
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 18)),
                     Text(
-                      cartProvider.selectedItems.isEmpty
-                          ? "0 VNĐ"
-                          : "${cartProvider.total.toStringAsFixed(0)} VNĐ",
-                      style:
-                          const TextStyle(color: Colors.redAccent, fontSize: 18),
+                      cartProvider.total.toStringAsFixed(0) + " VNĐ",
+                      style: const TextStyle(
+                          color: Colors.redAccent, fontSize: 18),
                     ),
                   ],
                 ),
               ),
+
+              // Nút thanh toán
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: ElevatedButton(
                   onPressed: cartProvider.selectedItems.isEmpty
                       ? null
                       : () {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                            content: Text(
-                                "Thanh toán ${cartProvider.selectedItems.length} sản phẩm (${cartProvider.total.toStringAsFixed(0)} VNĐ)"),
-                          ));
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const CheckoutPage(),
+                            ),
+                          );
                         },
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 50),

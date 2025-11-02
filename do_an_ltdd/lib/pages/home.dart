@@ -90,7 +90,7 @@ class _UserHomePage extends StatelessWidget {
       drawer: _buildDrawer(context),
 
       body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance.collection('products').snapshots(),
+        stream: FirebaseFirestore.instance.collection('products') .orderBy('name').snapshots(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
